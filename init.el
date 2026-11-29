@@ -2563,13 +2563,9 @@ If no custom prefix matches, it calls the original function."
   (when (and (getenv "SSH_CONNECTION")
              (equal (getenv "TERM_PROGRAM") "WezTerm"))
     (setq zr-notify-function #'zr-notify-terminal))
-  (zr-notify-mode 1)
-  (defun zr-personal-hydration-reminders ()
-    (zr-notify-add-reminders
-     (mapcar (lambda (hour) (list (format "%d:00" hour) "💧 Stay hydrated!" 0))
-             (number-sequence 8 23))))
-  (zr-personal-hydration-reminders)
-  (add-hook 'midnight-hook #'zr-personal-hydration-reminders))
+  (let ((notice '(("20:00" "Check out agenda" 0))))
+    (zr-notify-add-reminders notice))
+  (zr-notify-mode 1))
 
 (use-package org
   :init
@@ -2615,8 +2611,8 @@ If no custom prefix matches, it calls the original function."
   (org-archive-location "archive/%s::datetree/")
   (org-use-fast-todo-selection 'expert)
   (org-treat-S-cursor-todo-selection-as-state-change nil)
-  (org-todo-keywords
-   '((sequence "TODO(t)" "WAIT(w@/!)" "DOING(i!)" "|" "DONE(d!)" "OBSOLETE(o@)")))
+  ;; (org-todo-keywords
+  ;;  '((sequence "TODO(t)" "WAIT(w@/!)" "DOING(i!)" "|" "DONE(d!)" "OBSOLETE(o@)")))
   (org-fast-tag-selection-include-todo t)
   (org-track-ordered-property-with-tag t)
   (org-tag-alist '(;; locale
@@ -2672,7 +2668,10 @@ If no custom prefix matches, it calls the original function."
       (shell . t)
       (sql . t)
       (sqlite . t))))
-  (dolist (mod '(org-tempo org-crypt org-protocol))
+  (dolist (mod '(org-tempo
+                 org-crypt
+                 org-habit
+                 org-protocol))
     (add-to-list 'org-modules mod)))
 
 (use-package zr-org
@@ -2713,7 +2712,7 @@ If no custom prefix matches, it calls the original function."
   (org-clock-in-resume t)
   (org-timer-default-timer 5)
   (org-clock-clocked-in-display 'frame-title)
-  (org-clock-in-switch-to-state "DOING")
+  ;; (org-clock-in-switch-to-state "DOING")
   :init
   (put 'org-timer-default-timer 'safe-local-variable #'natnump)
   :config
@@ -2735,27 +2734,25 @@ If no custom prefix matches, it calls the original function."
   :custom
   ;; (org-table-header-line-p t)
   (org-table-use-standard-references t)
-  (org-table-automatic-realign nil)
-  ;; :config
-  ;; https://emacs-china.org/t/org-9-6-5-org/24484
-  ;; (advice-add #'org-string-width :before-until #'org--string-width-1)
-  )
+  (org-table-automatic-realign nil))
 
 (use-package org-agenda
   :bind
   (:map global-map
         ("C-c a" . org-agenda))
   :custom
-  (org-agenda-files (list org-directory))
+  (org-agenda-files (mapcar (apply-partially #'file-name-concat org-directory)
+                            '("work.org"
+                              "personal.org")))
   (org-agenda-compact-blocks t)
   (org-agenda-sticky t)
   (org-agenda-start-on-weekday nil)
   (org-agenda-span 'day)
-  (org-agenda-sorting-strategy
-   '((agenda habit-down time-up user-defined-up effort-up category-keep)
-     (todo category-up effort-up)
-     (tags category-up effort-up)
-     (search category-up)))
+  ;; (org-agenda-sorting-strategy
+  ;;  '((agenda habit-down time-up user-defined-up effort-up category-keep)
+  ;;    (todo category-up effort-up)
+  ;;    (tags category-up effort-up)
+  ;;    (search category-up)))
   (org-agenda-window-setup 'current-window)
   (org-agenda-clockreport-parameter-plist '(:link t :maxlevel 3))
   (org-agenda-dim-blocked-tasks nil)
@@ -2766,18 +2763,17 @@ If no custom prefix matches, it calls the original function."
    `(("w" "Work"
       ((agenda "")
        (todo "TODO")
-       (todo "DOING"))
+       ;; (todo "DOING")
+       )
       ((org-agenda-files (list (expand-file-name "work.org" org-directory)))))
      ("p" "Personal"
       ((agenda "")
        (todo "TODO")
-       (todo "DOING"))
-      ((org-agenda-files (list (expand-file-name "personal.org" org-directory)))))
-     ("a" "All"
-      ((agenda "")
-       (todo "TODO")
-       (todo "DOING")))))
+       ;; (todo "DOING")
+       )
+      ((org-agenda-files (list (expand-file-name "personal.org" org-directory)))))))
   :config
+  (add-hook 'org-agenda-after-show-hook #'org-agenda-to-appt)
   (org-agenda-to-appt t))
 
 (use-package org-capture
@@ -2789,7 +2785,7 @@ If no custom prefix matches, it calls the original function."
   (org-capture-templates
    `(("j" "Journal" entry
       (file+olp+datetree ,(expand-file-name "journal.org" org-directory))
-      "* %?\nEntered on %T\n%a\n")
+      "* %?\nEntered on %U\n%a\n")
 
      ("c"
       "org protocol"
@@ -2810,11 +2806,11 @@ If no custom prefix matches, it calls the original function."
 
      ("p" "Personal" entry
       (file+headline ,(expand-file-name "personal.org" org-directory) "Inbox")
-      "* TODO %?\n%T\n%a\n")
+      "* TODO %?\n%U\n%a\n")
 
      ("w" "Work" entry
       (file+headline ,(expand-file-name "work.org" org-directory) "Inbox")
-      "* TODO %?\n%T\n%a\n"))))
+      "* TODO %?\n%U\n%a\n"))))
 
 (use-package org-refile
   :custom
