@@ -1896,7 +1896,7 @@ If no custom prefix matches, it calls the original function."
   :config
   (add-to-list 'gnus-parameters
                '("\\`nntp[:+]"
-                 (gnus-fetch-old-headers 'invisible)
+                 (gnus-fetch-old-headers 1000)
                  (gnus-build-sparse-threads 'some)))
   (with-eval-after-load 'nndoc
     (require 'zr-nndoc-epub nil t))
