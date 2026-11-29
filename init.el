@@ -2400,32 +2400,13 @@ If no custom prefix matches, it calls the original function."
 
 (use-package filecache
   :config
-  (setq file-cache-alist '(("aria2.conf" "~/.config/aria2/")
-                           ("init.el" "~/.emacs.d/")
-                           ("default.el" "~/.emacs.d/user-lisp/")
-                           ("pip.ini" "~/.config/pip/")
-                           ("config.txt" "~/.config/yt-dlp/"))))
+  (setq file-cache-alist '(("init.el" "~/.emacs.d/")
+                           ("default.el" "~/.emacs.d/user-lisp/"))))
 
-(use-package shadowfile :defer 11
-  :unless zr-sys-android-p
-  :config
-  (shadow-initialize)
-  (with-eval-after-load 'project
-    (cl-delete-if
-     (lambda (a) (member a '(buffer-file-name
-                         (and
-                          (major-mode . fundamental-mode)
-                          "\\`[^ ]"))))
-     project-kill-buffer-conditions)
-    (dolist (k '((and buffer-file-name
-                      (not (and
-                            (major-mode . fundamental-mode)
-                            #1="\\`\\(?:shadow\\(?:_todo\\|s\\)\\)\\'")))
-                 (and
-                  (major-mode . fundamental-mode)
-                  "\\`[^ ]"
-                  (not #1#))))
-      (add-to-list 'project-kill-buffer-conditions k))))
+(use-package zr-shadowfile
+  :if (locate-library "zr-shadowfile")
+  :custom
+  (zr-shadowfile-noquery t))
 
 (use-package treesit :defer 1
   :after prog-mode
