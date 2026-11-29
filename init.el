@@ -1045,7 +1045,7 @@
   :custom
   (project-vc-extra-root-markers '())
   (project-mode-line 'non-remote)
-  (project-files-relative-names t)
+  (project-files-relative-names nil)    ;break `C-x p r'
   (project-vc-include-untracked nil)
   (project-kill-buffers-display-buffer-list t))
 
