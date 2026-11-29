@@ -726,7 +726,10 @@
   (tags-add-tables nil)
   :config
   (when (string= grep-program "ug")
-    (setq xref-search-program 'ugrep)))
+    (setq xref-search-program 'ugrep)
+    (when zr-sys-winnt-p
+      (setf (alist-get 'ugrep xref-search-program-alist)
+            "xargs -0 -s 10000 ugrep <C> -nsH -e <R>"))))
 
 (use-package etags-regen
   :unless zr-sys-android-p
