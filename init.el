@@ -2550,9 +2550,9 @@ If no custom prefix matches, it calls the original function."
         calc-display-trail nil))
 
 (use-package appt :defer 2
-  :custom
-  (appt-message-warning-time 60)
-  (appt-display-interval 5)
+  ;; :custom
+  ;; (appt-message-warning-time 60)
+  ;; (appt-display-interval 5)
   :config
   (appt-activate 1))
 
@@ -2773,7 +2773,7 @@ If no custom prefix matches, it calls the original function."
        )
       ((org-agenda-files (list (expand-file-name "personal.org" org-directory)))))))
   :config
-  (add-hook 'org-agenda-after-show-hook #'org-agenda-to-appt)
+  (add-hook 'org-agenda-finalize-hook #'org-agenda-to-appt)
   (org-agenda-to-appt t))
 
 (use-package org-capture
