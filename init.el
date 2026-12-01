@@ -3578,14 +3578,14 @@ If no custom prefix matches, it calls the original function."
   ( :map project-prefix-map
     ("m" . ghostel-project)
     ("M" . ghostel-project-list-buffers))
-  :hook
-  ((eshell-load . ghostel-eshell-visual-command-mode))
   :custom
   (ghostel-module-directory (expand-file-name "~/.config/emacs/ghostel/"))
   :config
+  (with-eval-after-load 'eshell
+    (ghostel-eshell-visual-command-mode))
   (unless (display-graphic-p)
     (xterm-mouse-mode))
-  ;; (setq ghostel-github-release-url (zr-proxy-transform-url ghostel-github-release-url))
+  (setq ghostel-github-release-url (zr-proxy-transform-url ghostel-github-release-url))
   (add-to-list 'project-switch-commands '(ghostel-project "Ghostel") t)
   (add-to-list 'project-switch-commands '(ghostel-project-list-buffers "Ghostel buffers") t))
 
