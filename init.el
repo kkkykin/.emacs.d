@@ -1340,8 +1340,11 @@ If no custom prefix matches, it calls the original function."
 (use-package browse-url
   :hook ((text-mode . goto-address-mode)
          (prog-mode . goto-address-prog-mode))
-  :custom
-  (browse-url-handlers '(("\\`file:" . browse-url-default-browser))))
+  :config
+  (if (and zr-sys-android-p
+           (not zr-sys-android-gui-p))
+      (setq browse-url-browser-function #'zr-termux-browse-url)
+    (setq browse-url-handlers '(("\\`file:" . browse-url-default-browser)))))
 
 (use-package tramp
   :init
