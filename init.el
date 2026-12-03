@@ -3701,6 +3701,61 @@ If no custom prefix matches, it calls the original function."
                                 (buffer-name buf)))))))
             :stream t))))
 
+(use-package ledger-mode
+  :if (package-installed-p 'ledger-mode)
+  :bind
+  ( :repeat-map ledger-mode-repeat-map
+    ("<up>" . ledger-date-up)
+    ("<down>" . ledger-date-down))
+  :hook
+  ((ledger-mode
+    . (lambda ()
+        (add-hook 'before-save-hook
+                  (lambda ()
+                    (ledger-post-align-postings (point-min) (point-max)))
+                  nil t))))
+  :mode ("\\.h?ledger\\'")
+  :config
+  (when (executable-find "hledger")
+    (define-advice ledger-exec-ledger
+        (:override (input-buffer &optional output-buffer &rest args)
+                   compat-hledger)
+      (let ((input (or input-buffer
+                       (find-file-noselect (ledger-master-file))))
+            (output (or output-buffer (generate-new-buffer " *hledger*")))
+            (errfile (make-temp-file "hledger-errors-"))
+            date)
+        (unwind-protect
+            (progn
+              (pcase (car args)
+                ("cleared"
+                 (setq args (append '("balance" "-N" "-C") (cdr args))))
+                ("xact"
+                 (setq date (cadr args)
+                       args (list "print" "--match"
+                                  (mapconcat #'identity (cddr args) " ")))))
+              (let ((status
+                     (with-current-buffer input
+                       (apply #'call-process-region
+                              (point-min) (point-max) ledger-binary-path
+                              nil (list output errfile) nil "-f" "-" args))))
+                (unless (and (integerp status) (zerop status))
+                  (display-buffer (ledger-exec-handle-error errfile))
+                  (error "hledger execution failed: %s" status)))
+              (when date
+                (with-current-buffer output
+                  (save-excursion
+                    (goto-char (point-min))
+                    (when (looking-at "[0-9]\\{4\\}-[0-9]\\{2\\}-[0-9]\\{2\\}")
+                      (replace-match date t t)))))
+              output)
+          (delete-file errfile))))
+    (setq ledger-binary-path "hledger"
+          ledger-mode-should-check-version nil
+          ledger-report-auto-width nil
+          ledger-report-links-in-register nil
+          ledger-report-native-highlighting-arguments '("--color=always"))))
+
 (use-package beancount
   :if (package-installed-p 'beancount)
   :hook (beancount-mode . outline-minor-mode)
