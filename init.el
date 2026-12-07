@@ -1985,9 +1985,11 @@ If no custom prefix matches, it calls the original function."
              (zr-erc-upload-link-format ,(format "[%s](%%u)" upload-token))
              (zr-erc-display-rules
               (( :source sender
-                 :regexp #1="\\`\\(.+\\)-\\([0-9]+\\)/onebot\\'"
+                 :regexp #1="\\`\\(.+\\)-\\([0-9A-Z]+\\)/qqofficial\\'"
                  :replace-sender "\\1")
-               ( :selector (:body ,(rx "[" (| "图片" "视频") "] "))
+               ( :selector (:body #6=,(rx "[" (| "图片" "视频") " "
+                                       (+ (in alnum ?.))
+                                       "] "))
                  :regexp #2=,(rx (| "https://multimedia.nt.qq.com.cn/download?"
                                     "https://gchat.qpic.cn/gchatpic_new/"
                                     "https://gchat.gpic.cn/gchatpic_new/")
@@ -2012,11 +2014,11 @@ If no custom prefix matches, it calls the original function."
                  :regexp #1#
                  :groups (1 2))))
              (zr-erc-stitch-rules
-              (( :selector (:sender "/onebot\\'")
+              (( :selector (:sender "/qqofficial\\'")
                  :end " <clipped message>\\'")))
              (zr-erc-link-rules
               (,@base-link-rules
-               ( :selector (:body "\\[图片\\] ")
+               ( :selector (:body #6#)
                  :regexp #2#
                  :type file)
                ( :type file
