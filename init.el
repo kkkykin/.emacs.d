@@ -243,6 +243,16 @@
                         (plist-get siteproxy :host)
                         (auth-info-password siteproxy)))))))
 
+(use-package zr-http
+  :if (locate-library "zr-http")
+  :config
+  (setq zr-http-default-options
+        (lambda (url)
+          (when-let* ((mydomain (auth-source-pick-first-password :host "mydomain" :user "main"))
+                      ((string-suffix-p mydomain (url-host (url-generic-parse-url url))))
+                      (domain-header-pass (split-string (auth-source-pick-first-password :host mydomain :user "header") ":")))
+            `(:headers (,(cons (car domain-header-pass) (cadr domain-header-pass))))))))
+
 (use-package zr-rclone
   :if (locate-library "zr-rclone")
   :commands
@@ -1920,7 +1930,6 @@ If no custom prefix matches, it calls the original function."
 (use-package erc
   :bind
   ( :map erc-mode-map
-    ("M-RET" . zr-erc-reply)
     ("C-c C-v" . zr-erc-link-open))
   :custom
   (erc-sasl-auth-source-function #'erc-auth-source-search)
@@ -1930,12 +1939,14 @@ If no custom prefix matches, it calls the original function."
   (erc-prompt-for-password nil)
   (erc-track-shorten-aggressively 'max)
   (erc-fill-wrap-merge nil)
+  (zr-erc-multiline-compose-method #'zr-erc-multiline-compose-markdown)
   :config
   (let* ((mods `(sasl
                  notifications          ; zr-notifications
                  fill-wrap              ; needed by zr-display
                  zr-display
                  zr-notifications
+                 zr-multiline
                  zr-upload
                  zr-reply
                  zr-stitch
@@ -1952,8 +1963,7 @@ If no custom prefix matches, it calls the original function."
          (upload-link-regexp (rx (| "https://litter.catbox.moe/"
                                     "https://tempfile.org/"
                                     "https://tmp0.cc/"
-                                    (: "https://" (+ (not ?.)) ".beacon.host/")
-                                    (: "https://" (literal mb-domain) "/"))
+                                    (: "https://" (+ (not ?.)) ".beacon.host/"))
                                  (+ (not (in ")\n\s<>")))))
          (upload-regexp
           (rx "[" (literal upload-token)
@@ -1978,57 +1988,56 @@ If no custom prefix matches, it calls the original function."
                   ,(rx bos ?#
                        (| "catcat"
                           "brmk"
-                          (: "mb-forward-" (+ anychar))
                           "bridge-test")
                        eos)
                   erc-channel-buffer-p)
              (zr-erc-upload-link-format ,(format "[%s](%%u)" upload-token))
              (zr-erc-display-rules
-              (( :source sender
-                 :regexp #1="\\`\\(.+\\)-\\([0-9A-Z]+\\)/qqofficial\\'"
-                 :replace-sender "\\1")
+              (( :selector (:sender "^mb-bot$")
+                 :source body
+                 :regexp #1="\\`\\[\\(.+\\)-\\([0-9A-Z]+\\)/qqofficial] "
+                 :replace-sender "\\1"
+                 :replace-text "")
+               ( :source input
+                 :regexp "{[0-9A-Z]+}"
+                 :replace-text (lambda (ctx) (plist-get ctx :label)))
                ( :selector (:body #6=,(rx "[" (| "图片" "视频") " "
-                                       (+ (in alnum ?.))
-                                       "] "))
+                                          (+ (in alnum ?.))
+                                          "] "))
                  :regexp #2=,(rx (| "https://multimedia.nt.qq.com.cn/download?"
                                     "https://gchat.qpic.cn/gchatpic_new/"
                                     "https://gchat.gpic.cn/gchatpic_new/")
                                  (+ (not (in "\n\s<>"))))
                  :replace-text "[看看]")
+               ( :source body
+                 :regexp "https://.+?/qq_forward\\.md"
+                 :replace-text "[合并聊天记录]")
                ( :selector (:body ,(regexp-quote upload-token))
                  :regexp ,upload-regexp
-                 :replace-text "[看看 \\1]")
-               ( :selector (:sender ,(rx bos "mb-bot" eos))
-                 :source body
-                 :regexp ,(rx bos "<"
-                              (group (+ (or (not (any "<>"))
-                                            (: "<" (* (not (any ">"))) ">"))))
-                              ">" (* (any " \t")))
-                 :replace-sender "\\1"
-                 :replace-text "")
-               ( :selector (:body "\\`\\[合并转发\\] ")
-                 :regexp #3="\\[查看合并转发：\\(/join #[^]\n]+\\)\\]"
-                 :replace-text "[查看合并转发]")))
+                 :replace-text "[看看 \\1]")))
              (zr-erc-completion-rules
-              (( :source sender
+              (( :selector (:sender "^mb-bot$")
+                 :source body
                  :regexp #1#
+                 :insert "{\\2}"
+                 :label "\\1"
                  :groups (1 2))))
              (zr-erc-stitch-rules
-              (( :selector (:sender "/qqofficial\\'")
+              (( :selector (:sender "^mb-bot$")
                  :end " <clipped message>\\'")))
              (zr-erc-link-rules
               (,@base-link-rules
                ( :selector (:body #6#)
                  :regexp #2#
                  :type file)
+               ( :selector (:body ,mb-domain)
+                 :regexp ,(format "https://\\(%s\\)/\\([^\n ]+\\)" mb-domain)
+                 :replace "[[file:/webdavs:matterbridge@\\1:/dav/\\2]]"
+                 :type org)
                ( :type file
                  :selector (:body ,(regexp-quote upload-token))
                  :regexp ,upload-regexp
-                 :replace "\\2")
-               ( :selector (:body "\\`\\[合并转发\\] ")
-                 :regexp #3#
-                 :replace "\\1"
-                 :type command))))
+                 :replace "\\2"))))
             ((and (network . Libera.Chat)
                   ,(rx bos "#archlinux-cn")
                   erc-channel-buffer-p)
