@@ -1939,7 +1939,6 @@ If no custom prefix matches, it calls the original function."
   (erc-prompt-for-password nil)
   (erc-track-shorten-aggressively 'max)
   (erc-fill-wrap-merge nil)
-  (zr-erc-multiline-compose-method #'zr-erc-multiline-compose-markdown)
   :config
   (let* ((mods `(sasl
                  notifications          ; zr-notifications
@@ -1947,7 +1946,7 @@ If no custom prefix matches, it calls the original function."
                  zr-display
                  zr-notifications
                  zr-multiline
-                 zr-upload
+                 zr-media
                  zr-reply
                  zr-stitch
                  zr-link
@@ -1955,6 +1954,8 @@ If no custom prefix matches, it calls the original function."
                  ,@erc-modules))
          (domain (auth-source-pick-first-password :host "mydomain" :user "main"))
          (mb-domain (concat "mb." domain))
+         (mb-webdav (format "/webdavs:matterbridge@%s:/dav" mb-domain))
+         (mb-webdav-persist (concat mb-webdav "/persist/"))
          (libera-svr "irc.libera.chat")
          (libera-usr (plist-get (car (auth-source-search :host libera-svr)) :user))
          (upload-token (auth-source-pick-first-password
@@ -1991,7 +1992,12 @@ If no custom prefix matches, it calls the original function."
                           "bridge-test")
                        eos)
                   erc-channel-buffer-p)
-             (zr-erc-upload-link-format ,(format "[%s](%%u)" upload-token))
+             (zr-erc-media-directory ,mb-webdav-persist)
+             (zr-erc-media-link-format
+              (lambda (url file)
+                (if (string-prefix-p ,mb-webdav-persist url)
+                    (format "[](%s)" (string-replace ,mb-webdav-persist "media://" url))
+                  (format "[%s](%s)" ,upload-token url))))
              (zr-erc-display-rules
               (( :selector (:sender "^mb-bot$")
                  :source body
@@ -2032,7 +2038,11 @@ If no custom prefix matches, it calls the original function."
                  :type file)
                ( :selector (:body ,mb-domain)
                  :regexp ,(format "https://\\(%s\\)/\\([^\n ]+\\)" mb-domain)
-                 :replace "[[file:/webdavs:matterbridge@\\1:/dav/\\2]]"
+                 :replace ,(format "[[file:%s/media/\\2]]" mb-webdav) 
+                 :type org)
+               ( :selector (:body "](media://")
+                 :regexp "\\[.*\\](media://\\(.+\\))"
+                 :replace ,(format "[[file:%s\\1]]" mb-webdav-persist) 
                  :type org)
                ( :type file
                  :selector (:body ,(regexp-quote upload-token))
@@ -2070,6 +2080,9 @@ If no custom prefix matches, it calls the original function."
           (setopt erc-modules (cons 'settings mods))
           (setq erc-settings erc-sets))
       (setopt erc-modules mods))
+    (setq zr-erc-multiline-compose-method #'zr-erc-multiline-compose-markdown
+          zr-erc-reply-context-when-offscreen 'overlay
+          zr-erc-reply-region-quote "{{quote}}")
     (dolist (type '("JOIN"
                     "221"               ;user mode
                     "324"               ;channel mode
