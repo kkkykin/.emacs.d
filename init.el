@@ -319,6 +319,10 @@
   ("M-ESC :" . pp-eval-expression)
   ([remap eval-last-sexp] . pp-eval-last-sexp))
 
+(use-package replace
+  :custom
+  (query-replace-show-preview 'both))
+
 (use-package viper
   :init
   (setq viper-custom-file-name (locate-user-emacs-file "user-lisp/zr-viper.el")
@@ -1019,6 +1023,9 @@
 
 ;; https://karthinks.com/software/simple-folding-with-hideshow/
 (use-package hideshow
+  :custom
+  (hs-show-indicators t)
+  (hs-display-lines-hidden t)
   :hook ((prog-mode . hs-minor-mode)
          ((ediff-prepare-buffer vc-before-checkin) . turn-off-hideshow)))
 
@@ -1806,6 +1813,10 @@ If no custom prefix matches, it calls the original function."
   (add-hook 'eglot-managed-mode-hook
             (lambda () (setq-local project-mode-line (not (eglot-managed-p))))))
 
+(use-package refactor
+  :custom
+  (refactor-confirmation 'diff))
+
 (use-package smerge-mode
   :config
   (bind-keys
@@ -2400,6 +2411,7 @@ If no custom prefix matches, it calls the original function."
   :custom
   (outline-minor-mode-use-buttons 'in-margins)
   (outline-minor-mode-cycle t)
+  (outline-use-comment-regexp t)
   :bind
   ( :repeat-map outline-mode-repeat-map
     ("n" . outline-next-visible-heading)
