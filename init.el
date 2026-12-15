@@ -1874,6 +1874,11 @@ If no custom prefix matches, it calls the original function."
          (gnus-group-mode . gnus-topic-mode)
          (gnus-after-getting-new-news . gnus-notifications)
          (gnus-summary-exit . gnus-summary-bubble-group))
+  :init
+  (add-to-list 'display-buffer-alist
+               '("\\`\\*Group\\*\\'" .
+                 (display-buffer-in-tab
+                  (tab-name . "Gnus"))))
   :custom
   ;; (gnus-home-directory (expand-file-name "gnus/" user-emacs-directory))
   ;; (gnus-directory (expand-file-name "News/" gnus-home-directory))
@@ -2148,6 +2153,7 @@ If no custom prefix matches, it calls the original function."
                ("<right>" . tab-bar-history-forward)
                ("<left>" . tab-bar-history-back))
   :custom
+  (tab-bar-select-restore-windows nil)
   (tab-bar-format '(tab-bar-format-tabs-groups))
   (tab-bar-define-keys 'numeric)
   (tab-bar-select-tab-modifiers '(control))
@@ -3619,12 +3625,16 @@ If no custom prefix matches, it calls the original function."
     ("M" . ghostel-project-list-buffers))
   :custom
   (ghostel-module-directory (expand-file-name "~/.config/emacs/ghostel/"))
+  (ghostel-enable-osc52 t)
   :config
   (with-eval-after-load 'eshell
     (ghostel-eshell-visual-command-mode))
   (unless (display-graphic-p)
     (xterm-mouse-mode))
   (setq ghostel-github-release-url (zr-proxy-transform-url ghostel-github-release-url))
+  (if (require 'zr-notify nil t)
+      (setq ghostel-notification-functions '(zr-notify-send))
+    (setq ghostel-notification-functions '(ghostel-tty-forward-notify)))
   (add-to-list 'project-switch-commands '(ghostel-project "Ghostel") t)
   (add-to-list 'project-switch-commands '(ghostel-project-list-buffers "Ghostel buffers") t))
 
