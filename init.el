@@ -2830,7 +2830,11 @@ If no custom prefix matches, it calls the original function."
   (org-capture-templates
    `(("j" "Journal" entry
       (file+olp+datetree ,(expand-file-name "journal.org" org-directory))
-      "* %?\nEntered on %U\n%a\n")
+      "* %?\n%U\n%a\n")
+
+     ("s" "scratch" plain
+      (file+olp+datetree ,(expand-file-name "_scratch.org" org-directory))
+      "%a")
 
      ("c"
       "org protocol"
