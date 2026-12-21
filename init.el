@@ -862,10 +862,7 @@
                args)))
 
     (setopt auth-source-pass-filename
-            (expand-file-name "gopass/stores/root"
-                              (pcase system-type
-                                ('windows-nt (getenv "LOCALAPPDATA"))
-                                (_ "~/.local/share"))))))
+            (car (process-lines "gopass" "config" "mounts.path")))))
 
 (use-package copyright)
 (use-package executable)
