@@ -1949,6 +1949,18 @@ If no custom prefix matches, it calls the original function."
   (erc-sasl-mechanism 'plain)
   (erc-sasl-user :nick)
   (erc-server-reconnect-attempts t)
+  (erc-server-reconnect-function
+   (lambda (buffer)
+     (when (buffer-live-p buffer)
+       (with-current-buffer buffer
+         ;; DNS failures can signal `error'; ERC only catches `file-error',
+         ;; leaving its reconnect timer expired.
+         (condition-case err
+             (erc-server-prefer-check-reconnect buffer)
+           (error
+            (erc-display-message nil '(notice error) buffer
+                                 (error-message-string err))
+            (erc--recon-probe-reschedule nil)))))))
   (erc-prompt-for-password nil)
   (erc-track-shorten-aggressively 'max)
   (erc-fill-wrap-merge nil)
