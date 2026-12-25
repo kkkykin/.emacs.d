@@ -1997,6 +1997,7 @@ If no custom prefix matches, it calls the original function."
               "](" (group-n 2 (regexp upload-link-regexp)) ")"))
          (base-link-rules `(( :type file
                               :selector (:body ,(regexp-quote upload-token))
+                              :headers (("user-agent" . "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0"))
                               :regexp ,upload-regexp
                               :replace "\\2")
                             ( :type file
