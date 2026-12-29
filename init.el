@@ -177,6 +177,8 @@
   :commands (zr-termux-battery zr-termux-notifications zr-termux-wifi-info
                               zr-termux-wifi-scan zr-termux-toast zr-termux-notify)
   :config
+  (when zr-sys-android-p
+    (setq tramp-encoding-shell (file-name-concat zr-termux-root "usr/bin/bash")))
   (zr-termux-configure-tramp '(:application tramp :protocol "sshx" :user "t")))
 
 ;; [[https://github.com/yilkalargaw/emacs-native-snippets]]
