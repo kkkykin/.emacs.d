@@ -724,8 +724,8 @@
   :config
   (when zr-sys-winnt-p
     (when-let* ((sys32-path "C:/WINDOWS/system32")
-                ((member sys32-path exec-path))
-                (exec-path (remove sys32-path exec-path))
+                (exec-path (cl-remove sys32-path exec-path
+                                      :test #'string-equal-ignore-case))
                 (find (executable-find "find")))
       (setq find-program find))))
 
@@ -2505,6 +2505,8 @@ If no custom prefix matches, it calls the original function."
 (use-package markdown-ts-mode
   :if (treesit-language-available-p 'markdown)
   :mode "\\.md\\'"
+  :custom
+  (markdown-ts-display-remote-inline-images 'download)
   :config
   (when (require 'markdown-ts-mode-x nil t)
     (bind-keys
