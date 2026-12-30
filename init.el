@@ -131,7 +131,6 @@
   :config
   (zr-windows-encoding-mode 1)
   (setq tramp-default-method "sshx"
-        tramp-use-connection-share nil
         grep-program "ug"
         grep-use-null-device nil
         grep-highlight-matches t
@@ -170,6 +169,10 @@
     (keymap-global-set "H-v" #'clipboard-yank))
   (when zr-sys-android-p
     (with-eval-after-load 'which-func (setq which-func-display 'header))
+    (setq tramp-ssh-controlmaster-options
+          (concat "-o ControlMaster=auto "
+                  "-o ControlPath=" temporary-file-directory "t.%%C "
+                  "-o ControlPersist=no"))
     (add-hook 'dired-mode-hook #'dired-hide-details-mode)))
 
 (use-package zr-termux
@@ -177,8 +180,6 @@
   :commands (zr-termux-battery zr-termux-notifications zr-termux-wifi-info
                               zr-termux-wifi-scan zr-termux-toast zr-termux-notify)
   :config
-  (when zr-sys-android-p
-    (setq tramp-encoding-shell (file-name-concat zr-termux-root "usr/bin/bash")))
   (zr-termux-configure-tramp '(:application tramp :protocol "sshx" :user "t")))
 
 ;; [[https://github.com/yilkalargaw/emacs-native-snippets]]
@@ -1381,7 +1382,6 @@ If no custom prefix matches, it calls the original function."
   (remote-file-name-inhibit-auto-save t)
   (remote-file-name-inhibit-auto-save-visited t)
   (debug-ignored-errors (cons 'remote-file-error debug-ignored-errors))
-  (tramp-use-connection-share t)
   :config
   (connection-local-set-profile-variables
    'remote-direct-async-process
