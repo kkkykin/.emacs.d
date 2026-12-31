@@ -666,9 +666,9 @@
   :init
   (define-key zr-menu [speedbar]
               '(menu-item "speedbar" speedbar))
-  :custom
-  (speedbar-prefer-window nil)
   :config
+  (unless zr-sys-android-gui-p
+    (setq speedbar-prefer-window t))
   (setopt speedbar-supported-extension-expressions
           (append '(".sql")
                   speedbar-supported-extension-expressions)))
@@ -1546,6 +1546,8 @@ If no custom prefix matches, it calls the original function."
   :config
   (defvar zr-archive-pwd "⑨"
     "Default archive passwd.")
+  (defvar zr-bsdtar-program (or (executable-find "bsdtar") "tar")
+    "Default bsdtar program.")
   (when-let* ((7z (or (executable-find "7z")
                      (executable-find "7zz")
                      (executable-find "7za"))))
@@ -1740,9 +1742,6 @@ If no custom prefix matches, it calls the original function."
   (calendar-chinese-all-holidays-flag t))
 
 (use-package todo-mode
-  :init
-  (define-key zr-menu [todo-show]
-              '(menu-item "todo-show" todo-show))
   :custom
   (todo-directory (locate-user-emacs-file "_todo/")))
 
@@ -1937,6 +1936,9 @@ If no custom prefix matches, it calls the original function."
                    (gnus-ignored-headers ".*")
                    (gnus-article-sort-functions '(gnus-article-sort-by-number))))
     (setq nnopds-request-timeout (* 60 10)))
+  (with-eval-after-load 'mm-archive
+    (setf (alist-get "application/zip" mm-archive-decoders nil nil #'string=)
+          `(nil ,zr-bsdtar-program "-xf" "-" "-C")))
   (add-hook 'gnus-started-hook #'gnus-demon-add-rescan)
   (auto-image-file-mode)
   (spam-initialize)
@@ -1977,6 +1979,7 @@ If no custom prefix matches, it calls the original function."
                  zr-reply
                  zr-stitch
                  zr-link
+                 zr-views
                  zr-completion
                  ,@erc-modules))
          (domain (auth-source-pick-first-password :host "mydomain" :user "main"))
@@ -2108,7 +2111,12 @@ If no custom prefix matches, it calls the original function."
           (setopt erc-modules (cons 'settings mods))
           (setq erc-settings erc-sets))
       (setopt erc-modules mods))
+    (define-key zr-menu [erc] '(menu-item "chat" zr-erc-views))
     (setq zr-erc-multiline-compose-method #'zr-erc-multiline-compose-markdown
+          zr-erc-views-rules
+          '((:selector (:sender "\\`mb-bot\\'")))
+          zr-erc-views-scroll-to-selection nil
+          zr-erc-views-context-when-offscreen 'overlay
           zr-erc-reply-context-when-offscreen 'overlay
           zr-erc-reply-region-quote "{{quote}}")
     (dolist (type '("JOIN"
@@ -2256,7 +2264,7 @@ If no custom prefix matches, it calls the original function."
   (kill-buffer-quit-windows t)
   (even-window-sizes nil)
   (fit-window-to-buffer-horizontally t)
-  (window-sides-slots '(0 2 1 2))
+  (window-sides-slots '(1 2 1 2))
   (switch-to-buffer-in-dedicated-window 'pop)
   ;; (display-buffer-alist
   ;;  `(("^\\*eldoc for"
